@@ -139,7 +139,31 @@ def apply_enterprise_theme():
 
         /* Rodapé discreto */
         footer { visibility: hidden; }
-        header { visibility: hidden; }
+
+        /* Mantém o header transparente sem bloquear cliques, preservando o botão de reabrir o menu lateral */
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+            pointer-events: none;
+        }
+
+        header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+        header[data-testid="stHeader"] [data-testid="collapsedControl"],
+        [data-testid="stExpandSidebarButton"],
+        [data-testid="collapsedControl"] {
+            visibility: visible !important;
+            pointer-events: auto !important;
+            background-color: #FFFFFF !important;
+            border: 1px solid #E2E8F0 !important;
+            border-radius: 8px !important;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+            color: #0F172A !important;
+        }
+
+        [data-testid="stToolbar"],
+        [data-testid="stDecoration"],
+        #MainMenu {
+            visibility: hidden !important;
+        }
         </style>
         """,
         unsafe_allow_html=True
