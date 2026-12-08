@@ -17,17 +17,27 @@ def get_database_url() -> str:
     url = ""
     try:
         if "database" in st.secrets and "url" in st.secrets["database"]:
-            url = st.secrets["database"]["url"]
+            url = str(st.secrets["database"]["url"]).strip()
+        elif "DATABASE_URL" in st.secrets:
+            url = str(st.secrets["DATABASE_URL"]).strip()
     except Exception:
         pass
-    
+
     if not url:
-        url = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/petflow_db")
-        
-    # Normalização para SQLAlchemy: converte postgres:// para postgresql:// se necessário
+        url = os.getenv("DATABASE_URL", "").strip()
+
+    if not url:
+        raise RuntimeError(
+            "Configuração de banco ausente: defina `[database] url = ...` ou `DATABASE_URL` "
+            "nos Secrets do Streamlit Cloud (ou no arquivo `.env` local)."
+        )
+
+    # Normalização para SQLAlchemy: converte postgres:// para postgresql+psycopg://
     if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
-        
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+
     return url
 
 @st.cache_resource
