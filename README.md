@@ -4,6 +4,19 @@
 > **Instituição:** Universidade Federal do Agreste de Pernambuco (UFAPE) — Bacharelado em Ciência da Computação  
 > **Docente:** Prof. Dr. Assuero Fonseca Ximenes  
 > **Discente:** Genildo Burgos  
+> **App em Produção:** [https://petflow-erp.streamlit.app/](https://petflow-erp.streamlit.app/)
+
+---
+
+## 🖼️ Preview da Aplicação
+
+![Demonstração PetFlow ERP](docs/media/petflow_demo.gif)
+
+| Portal de Acesso (Google OIDC) | Esteira Kanban — Banho & Tosa |
+| :---: | :---: |
+| ![Tela de Login](docs/media/01_login.png) | ![Kanban de Atendimento](docs/media/02_kanban.png) |
+
+> 🎬 Vídeo em HD (MP4) pronto para compartilhamento disponível em [`docs/media/petflow_demo.mp4`](docs/media/petflow_demo.mp4).
 
 ---
 
