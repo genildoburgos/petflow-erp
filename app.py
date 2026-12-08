@@ -10,6 +10,7 @@ st.set_page_config(
 
 from src.auth.auth_manager import AuthManager
 from src.utils.theme import apply_enterprise_theme
+from src.utils.onboarding import show_onboarding_dialog
 from src.views.login_view import render_login_view
 from src.views.home import render_home_view
 from src.views.operacional_view import render_operacional_view
@@ -36,35 +37,32 @@ def main():
     # Injeta Design System Boutique SaaS
     apply_enterprise_theme()
 
-    # Barra lateral: Identificação Corporativa e Badge do Operador Ativo
+    # Barra lateral: Identificação Corporativa, Guia Rápido e Badge do Operador Ativo
     with st.sidebar:
         st.markdown(
             """
-            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 2px;">
-                <span style="font-size: 26px;">🐾</span>
-                <span style="font-size: 20px; font-weight: 800; color: #0F172A; letter-spacing: -0.5px;">PetFlow ERP</span>
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="9.5" cy="11.5" r="2.6" fill="#235347"/>
+                    <circle cx="16" cy="8.5" r="2.6" fill="#235347"/>
+                    <circle cx="22.5" cy="11.5" r="2.6" fill="#235347"/>
+                    <path d="M16 14.5C11.8 14.5 8.5 18 8.5 21.8C8.5 24.4 10.6 26 13.2 26C14.5 26 15.3 25.5 16 25.5C16.7 25.5 17.5 26 18.8 26C21.4 26 23.5 24.4 23.5 21.8C23.5 18 20.2 14.5 16 14.5Z" fill="#235347"/>
+                </svg>
+                <span style="font-size: 20px; font-weight: 800; color: #122B23; letter-spacing: -0.5px;">PetFlow</span>
             </div>
-            <div style="font-size: 12px; color: #64748B; margin-bottom: 12px;">
+            <div style="font-size: 12px; color: #5C6B64; margin-bottom: 12px;">
                 Gestão Integrada Clínica & Estética Pet
             </div>
             """,
-            unsafe_allow_html=True
+            unsafe_allow_html=True,
         )
         st.markdown("---")
-        
+
         # Badge do operador conectado com função e botão de logout
         AuthManager.render_user_badge()
-        
-        st.markdown("---")
-        st.markdown(
-            """
-            <div style="text-align: center; color: #94A3B8; font-size: 11px; line-height: 1.5;">
-                <strong>PetFlow Enterprise</strong> • v2.4.0<br>
-                SLA 99.9% • Conexão Segura SSL
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+
+        if st.button("❓ Como usar o PetFlow", use_container_width=True, key="btn_sidebar_onboarding"):
+            show_onboarding_dialog()
 
     # Navegação Corporativa Multi-Módulos
     pages = {

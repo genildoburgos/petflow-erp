@@ -4,131 +4,194 @@ import urllib.parse
 from src.services.atendimento_service import AtendimentoService
 from src.services.cadastro_service import CadastroService
 
-def render_operacional_view():
-    st.title("⚡ Atendimento Operacional")
-    st.caption("Módulos Integrados de Atendimento: Estética Pet com Check-in Visual de Segurança e Consultório Veterinário com Prontuário Clínico.")
+@st.dialog("Novo Check-in de Entrada", width="large")
+def _modal_novo_checkin():
+    st.caption("Registre a entrada do pet e a inspeção visual de segurança.")
+    with st.form("form_novo_checkin", clear_on_submit=True):
+        try:
+            animais = CadastroService.listar_animais()
+            servicos_estetica = CadastroService.listar_servicos(tipo_servico="ESTETICA")
+            profissionais = CadastroService.listar_colaboradores()
+        except Exception as e:
+            animais, servicos_estetica, profissionais = [], [], []
+            st.error(f"Erro ao carregar dados: {e}")
 
-    tabs = st.tabs(["🛁 Estética (Banho & Tosa)", "🩺 Consultório Veterinário (Prontuário Clínico)"])
+        dict_animais = {
+            f"{a['nome']} ({a['codigo_prontuario']} - Tutor: {a['tutor_nome']})": a["id"]
+            for a in animais
+        }
+        dict_servicos = {
+            f"{s['nome']} — R$ {float(s['preco_base']):.2f}": s["id"]
+            for s in servicos_estetica
+        }
+        dict_profs = {
+            f"{c['nome']} ({c['cargo']})": c["id"]
+            for c in profissionais
+            if c["cargo"] in ("TOSADOR", "BANHISTA", "GERENTE")
+        }
+
+        c1, c2 = st.columns(2)
+        with c1:
+            pet_sel = st.selectbox("Animal *", options=list(dict_animais.keys())) if dict_animais else None
+            serv_sel = st.selectbox("Serviço Solicitado *", options=list(dict_servicos.keys())) if dict_servicos else None
+        with c2:
+            prof_sel = st.selectbox("Profissional Responsável *", options=list(dict_profs.keys())) if dict_profs else None
+            foto_url = st.text_input("Foto na Entrada (URL opcional)", placeholder="https://...")
+
+        st.markdown("**Inspeção Física de Entrada:**")
+        ch1, ch2, ch3 = st.columns(3)
+        with ch1:
+            tem_pulgas = st.checkbox("Pulgas / Carrapatos", value=False)
+        with ch2:
+            tem_nos = st.checkbox("Nós na Pelagem", value=False)
+        with ch3:
+            tem_ferimento = st.checkbox("Ferimento Prévio", value=False)
+
+        obs_manejo = st.text_area(
+            "Observações de Manejo / Comportamento",
+            placeholder="Ex: Animal idoso, agitado, sensível à tesoura perto dos olhos...",
+        )
+
+        submitted_checkin = st.form_submit_button(
+            "Confirmar Check-in & Enviar para Fila", type="primary", use_container_width=True
+        )
+        if submitted_checkin:
+            if not pet_sel or not serv_sel or not prof_sel:
+                st.error("Selecione o Animal, o Serviço e o Profissional.")
+            else:
+                try:
+                    res_os = AtendimentoService.criar_atendimento_estetica(
+                        animal_id=dict_animais[pet_sel],
+                        servico_id=dict_servicos[serv_sel],
+                        colaborador_id=dict_profs[prof_sel],
+                        tem_pulgas=tem_pulgas,
+                        tem_nos_pelagem=tem_nos,
+                        tem_ferimento_previo=tem_ferimento,
+                        foto_checkin_url=foto_url,
+                        observacoes_manejo=obs_manejo,
+                    )
+                    st.success(f"Check-in realizado! OS gerada: **{res_os['numero_os']}**")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Erro ao registrar check-in: {e}")
+
+
+def render_operacional_view():
+    st.title("Atendimento Clínico & Estética")
+    st.caption("Acompanhe a esteira de Banho & Tosa em tempo real e o prontuário do Consultório Veterinário.")
+
+    try:
+        atendimentos_hoje = AtendimentoService.listar_atendimentos_estetica_dia()
+    except Exception as e:
+        atendimentos_hoje = []
+        st.error(f"Erro ao carregar fila de estética: {e}")
+
+    ativos_estetica = [a for a in atendimentos_hoje if a["status"] != "FINALIZADO_ENTREGUE"]
+    tabs = st.tabs([f"Estética — Banho & Tosa ({len(ativos_estetica)})", "Consultório Veterinário"])
 
     # =========================================================================
-    # TAB 1: ESTÉTICA (BANHO & TOSA)
+    # TAB 1: ESTÉTICA (BANHO & TOSA) — ESTEIRA KANBAN
     # =========================================================================
     with tabs[0]:
-        st.subheader("Esteira Operacional de Banho & Tosa")
+        bar_search, bar_action = st.columns([3.2, 1.3])
+        with bar_search:
+            filtro_busca = st.text_input(
+                "Buscar na fila",
+                placeholder="Buscar por pet, tutor ou profissional...",
+                label_visibility="collapsed",
+                key="kanban_busca_estetica",
+            )
+        with bar_action:
+            if st.button("+ Novo Check-in de Entrada", type="primary", use_container_width=True):
+                _modal_novo_checkin()
 
-        sub_tab1, sub_tab2 = st.tabs(["📋 Fila & Gestão de Status", "➕ Novo Check-in de Entrada"])
+        termo = (filtro_busca or "").strip().lower()
+        filtrados = [
+            at
+            for at in ativos_estetica
+            if not termo
+            or termo in (at.get("animal_nome") or "").lower()
+            or termo in (at.get("tutor_nome") or "").lower()
+            or termo in (at.get("profissional_nome") or "").lower()
+        ]
 
-        with sub_tab2:
-            st.markdown("#### 📸 Check-in Visual de Segurança (Mitigação de Litígios)")
-            st.caption("Registre o estado de entrada do pet para resguardar o profissional e a clínica de reclamações prévias.")
+        if not filtrados:
+            with st.container(border=True):
+                st.markdown(
+                    """
+                    <div style="text-align: center; padding: 28px 16px 12px 16px;">
+                        <div style="font-size: 28px; margin-bottom: 6px;">🐾</div>
+                        <div style="font-size: 16px; font-weight: 700; color: #122B23;">
+                            Nenhum pet na esteira de atendimento no momento
+                        </div>
+                        <div style="font-size: 13px; color: #5C6B64; margin-top: 4px;">
+                            Registre o check-in de entrada para acompanhar o pet em cada etapa do banho e tosa.
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                _, c_cta, _ = st.columns([1.4, 1.2, 1.4])
+                with c_cta:
+                    if st.button("+ Registrar Entrada (Check-in)", type="primary", use_container_width=True, key="btn_empty_checkin"):
+                        _modal_novo_checkin()
+        else:
+            etapas = [
+                ("RECEBIDO_CHECKIN", "Aguardando", "EM_BANHO", "▶ Iniciar Banho"),
+                ("EM_BANHO", "Em Banho", "EM_TOSA", "✂️ Enviar p/ Tosa"),
+                ("EM_TOSA", "Tosa & Finalização", "PRONTO_AVISAR", "✓ Marcar Pronto"),
+                ("PRONTO_AVISAR", "Pronto p/ Retirada", "FINALIZADO_ENTREGUE", "✓ Entregue"),
+            ]
 
-            with st.form("form_novo_checkin", clear_on_submit=True):
-                try:
-                    animais = CadastroService.listar_animais()
-                    servicos_estetica = CadastroService.listar_servicos(tipo_servico="ESTETICA")
-                    profissionais = CadastroService.listar_colaboradores()
-                except Exception as e:
-                    animais, servicos_estetica, profissionais = [], [], []
-                    st.error(f"Erro ao carregar dados: {e}")
-
-                dict_animais = {f"{a['nome']} ({a['codigo_prontuario']} - Tutor: {a['tutor_nome']})": a["id"] for a in animais}
-                dict_servicos = {f"{s['nome']} - R$ {float(s['preco_base']):.2f}": s["id"] for s in servicos_estetica}
-                dict_profs = {f"{c['nome']} ({c['cargo']})": c["id"] for c in profissionais if c["cargo"] in ("TOSADOR", "BANHISTA", "GERENTE")}
-
-                c1, c2 = st.columns(2)
-                with c1:
-                    pet_sel = st.selectbox("Animal *", options=list(dict_animais.keys())) if dict_animais else None
-                    serv_sel = st.selectbox("Serviço Solicitado *", options=list(dict_servicos.keys())) if dict_servicos else None
-                with c2:
-                    prof_sel = st.selectbox("Profissional Responsável *", options=list(dict_profs.keys())) if dict_profs else None
-                    foto_url = st.text_input("URL da Foto do Pet na Entrada (Opcional)", placeholder="https://...")
-
-                st.markdown("**Inspeção Física de Entrada:**")
-                ch1, ch2, ch3 = st.columns(3)
-                with ch1:
-                    tem_pulgas = st.checkbox("Presença de Pulgas / Carrapatos", value=False)
-                with ch2:
-                    tem_nos = st.checkbox("Nós Severos na Pelagem", value=False)
-                with ch3:
-                    tem_ferimento = st.checkbox("Ferimento / Lesão Prévia", value=False)
-
-                obs_manejo = st.text_area("Observações de Manejo / Comportamento", placeholder="Ex: Animal idoso, muito agitado, sensível à tesoura perto dos olhos...")
-
-                submitted_checkin = st.form_submit_button("Realizar Check-in & Iniciar Atendimento", use_container_width=True)
-                if submitted_checkin:
-                    if not pet_sel or not serv_sel or not prof_sel:
-                        st.error("Selecione o Animal, o Serviço e o Profissional.")
-                    else:
-                        try:
-                            res_os = AtendimentoService.criar_atendimento_estetica(
-                                animal_id=dict_animais[pet_sel],
-                                servico_id=dict_servicos[serv_sel],
-                                colaborador_id=dict_profs[prof_sel],
-                                tem_pulgas=tem_pulgas,
-                                tem_nos_pelagem=tem_nos,
-                                tem_ferimento_previo=tem_ferimento,
-                                foto_checkin_url=foto_url,
-                                observacoes_manejo=obs_manejo
-                            )
-                            st.success(f"Check-in realizado com sucesso! Ordem de Serviço gerada: **{res_os['numero_os']}**")
-                            st.rerun()
-                        except Exception as e:
-                            st.error(f"Erro ao registrar check-in: {e}")
-
-        with sub_tab1:
-            st.markdown("#### Fila de Banho e Tosa em Tempo Real")
-            try:
-                atendimentos = AtendimentoService.listar_atendimentos_estetica_dia()
-                if not atendimentos:
-                    st.info("Nenhum atendimento na fila de hoje.")
-                else:
-                    for at in atendimentos:
-                        status_cor = {
-                            "RECEBIDO_CHECKIN": "orange",
-                            "EM_BANHO": "blue",
-                            "EM_TOSA": "violet",
-                            "PRONTO_AVISAR": "green",
-                            "FINALIZADO_ENTREGUE": "gray"
-                        }.get(at["status"], "gray")
-
+            cols = st.columns(4, gap="medium")
+            for idx_col, (status_key, titulo_col, prox_status, label_btn) in enumerate(etapas):
+                itens_col = [at for at in filtrados if at["status"] == status_key]
+                with cols[idx_col]:
+                    st.markdown(
+                        f'<div class="pf-kanban-header"><span>{titulo_col}</span>'
+                        f'<span class="pf-kanban-count">{len(itens_col)}</span></div>',
+                        unsafe_allow_html=True,
+                    )
+                    if not itens_col:
+                        st.caption("Sem pets nesta etapa.")
+                    for at in itens_col:
                         with st.container(border=True):
-                            col_info, col_status, col_acao = st.columns([4, 3, 3])
-                            with col_info:
-                                st.markdown(f"### :{status_cor}[{at['numero_os']}] — **{at['animal_nome']}** ({at['codigo_prontuario']})")
-                                st.markdown(f"**Tutor:** {at['tutor_nome']} • **Serviço:** {at['servico_nome']} • **Profissional:** {at['profissional_nome']}")
-                                flags = []
-                                if at["tem_pulgas"]: flags.append("⚠️ Pulgas")
-                                if at["tem_nos_pelagem"]: flags.append("✂️ Nós na pelagem")
-                                if at["tem_ferimento_previo"]: flags.append("🩹 Ferimento prévio")
-                                if flags:
-                                    st.warning(" | ".join(flags))
+                            st.markdown(f"**{at['animal_nome']}** `{at['numero_os']}`")
+                            st.caption(
+                                f"Tutor: {at['tutor_nome']}\n\n"
+                                f"{at['servico_nome']} • {at['profissional_nome']}"
+                            )
 
-                            with col_status:
-                                st.markdown(f"**Status Atual:** `{at['status']}`")
-                                novo_st = st.selectbox(
-                                    "Avançar Etapa:",
-                                    ["RECEBIDO_CHECKIN", "EM_BANHO", "EM_TOSA", "PRONTO_AVISAR", "FINALIZADO_ENTREGUE"],
-                                    index=["RECEBIDO_CHECKIN", "EM_BANHO", "EM_TOSA", "PRONTO_AVISAR", "FINALIZADO_ENTREGUE"].index(at["status"]),
-                                    key=f"status_os_{at['id']}"
-                                )
-                                if st.button("Atualizar Status", key=f"btn_up_{at['id']}"):
-                                    AtendimentoService.atualizar_status_estetica(at["id"], novo_st)
-                                    st.success(f"Status atualizado para {novo_st}!")
-                                    st.rerun()
+                            badges_html = ""
+                            if at.get("tem_pulgas"):
+                                badges_html += '<span class="pf-badge pf-badge-warn">Pulgas</span>'
+                            if at.get("tem_nos_pelagem"):
+                                badges_html += '<span class="pf-badge pf-badge-warn">Nós</span>'
+                            if at.get("tem_ferimento_previo"):
+                                badges_html += '<span class="pf-badge pf-badge-warn">Ferimento</span>'
+                            if badges_html:
+                                st.markdown(badges_html, unsafe_allow_html=True)
 
-                            with col_acao:
-                                # Gerador de WhatsApp com 1 clique
-                                telefone_limpo = "".join(filter(str.isdigit, at["tutor_whatsapp"] or ""))
-                                if not telefone_limpo.startswith("55"):
+                            if status_key == "PRONTO_AVISAR":
+                                telefone_limpo = "".join(filter(str.isdigit, at.get("tutor_whatsapp") or ""))
+                                if telefone_limpo and not telefone_limpo.startswith("55"):
                                     telefone_limpo = "55" + telefone_limpo
-
-                                msg_wpp = f"Olá {at['tutor_nome']}! Seu pet {at['animal_nome']} está prontinho e cheiroso(a) aqui no PetFlow! 🐾 Pode vir buscá-lo!"
+                                msg_wpp = (
+                                    f"Olá {at['tutor_nome']}! Seu pet {at['animal_nome']} está prontinho "
+                                    f"aqui no PetFlow! Pode vir buscá-lo."
+                                )
                                 link_wpp = f"https://wa.me/{telefone_limpo}?text={urllib.parse.quote(msg_wpp)}"
-                                
-                                st.link_button("📲 Avisar no WhatsApp", link_wpp, use_container_width=True)
-                                st.caption(f"Valor: R$ {float(at['valor_servico']):.2f} (Comissão: R$ {float(at['valor_comissao']):.2f})")
-            except Exception as e:
-                st.error(f"Erro ao listar fila: {e}")
+                                st.link_button("Avisar no WhatsApp", link_wpp, use_container_width=True)
+
+                            btn_type = "primary" if status_key in ("RECEBIDO_CHECKIN", "PRONTO_AVISAR") else "secondary"
+                            if st.button(
+                                label_btn,
+                                type=btn_type,
+                                use_container_width=True,
+                                key=f"kanban_next_{at['id']}_{status_key}",
+                            ):
+                                AtendimentoService.atualizar_status_estetica(at["id"], prox_status)
+                                st.rerun()
 
     # =========================================================================
     # TAB 2: CONSULTÓRIO CLÍNICO (PRONTUÁRIO MÉDICO ELETRÔNICO)

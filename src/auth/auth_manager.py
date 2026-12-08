@@ -123,14 +123,14 @@ class AuthManager:
         with st.sidebar:
             st.markdown(
                 f"""
-                <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+                <div style="background: #FAF9F6; border: 1px solid #E2E8E4; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                        <span style="font-size: 11px; font-weight: 700; color: #0D9488; text-transform: uppercase; letter-spacing: 0.5px;">● Operador Ativo</span>
-                        <span style="font-size: 11px; color: #64748B;">ID #{user.get('id', 1):03d}</span>
+                        <span style="font-size: 11px; font-weight: 700; color: #235347; text-transform: uppercase; letter-spacing: 0.5px;">● Operador Ativo</span>
+                        <span style="font-size: 11px; color: #5C6B64;">ID #{user.get('id', 1):03d}</span>
                     </div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0F172A; line-height: 1.3;">{user['nome']}</div>
-                    <div style="font-size: 12px; color: #475569; margin-top: 2px;">{cargo_label}</div>
-                    <div style="font-size: 11px; color: #94A3B8; margin-top: 4px; overflow: hidden; text-overflow: ellipsis;">{user.get('auth_email', '')}</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #122B23; line-height: 1.3;">{user['nome']}</div>
+                    <div style="font-size: 12px; color: #5C6B64; margin-top: 2px;">{cargo_label}</div>
+                    <div style="font-size: 11px; color: #8A9690; margin-top: 4px; overflow: hidden; text-overflow: ellipsis;">{user.get('auth_email', '')}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,

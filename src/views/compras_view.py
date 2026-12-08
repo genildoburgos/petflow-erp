@@ -4,8 +4,8 @@ from src.services.compra_service import CompraService
 from src.services.cadastro_service import CadastroService
 
 def render_compras_view():
-    st.title("📦 Compras & Entrada de Mercadorias")
-    st.caption("Entrada de notas fiscais de fornecedores com orquestração atômica: incremento de estoque, log de rastreabilidade e geração de contas a pagar no módulo financeiro.")
+    st.title("Compras & Entrada NF")
+    st.caption("Lançamento de notas fiscais de fornecedores com atualização automática de estoque e contas a pagar.")
 
     # Inicializa carrinho de compras na sessão
     if "compra_itens" not in st.session_state:
@@ -85,7 +85,7 @@ def render_compras_view():
         obs_compra = st.text_input("Observações da Compra (Opcional)")
 
         st.write("")
-        btn_gravar = st.button("📥 REGISTRAR ENTRADA & EFETUAR DOMINÓ", type="primary", use_container_width=True)
+        btn_gravar = st.button("Confirmar Entrada da Nota Fiscal", type="primary", use_container_width=True)
         if btn_gravar:
             if not forn_sel or not num_nota:
                 st.error("Fornecedor e Número da Nota são obrigatórios.")
@@ -101,7 +101,7 @@ def render_compras_view():
                         observacoes=obs_compra
                     )
                     st.success(f"Entrada de mercadorias registrada com sucesso! ID da Compra: **{res_compra['compra_id']}**")
-                    st.info(f"Efeito dominó aplicado: {len(st.session_state.compra_itens)} produtos tiveram saldo de estoque incrementado e um título de R$ {total_compra:.2f} foi provisionado no Financeiro.")
+                    st.info(f"Estoque atualizado para {len(st.session_state.compra_itens)} item(ns) e título de R$ {total_compra:.2f} lançado em Contas a Pagar.")
                     st.session_state.compra_itens = []
                 except Exception as e:
                     st.error(f"Erro ao registrar compra: {e}")

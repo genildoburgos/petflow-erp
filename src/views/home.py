@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime
 from src.auth.auth_manager import AuthManager
+from src.utils.onboarding import render_onboarding_banner
 from src.database.connection import test_connection
 from src.services.atendimento_service import AtendimentoService
 from src.services.estoque_service import EstoqueService
@@ -29,26 +30,28 @@ def render_home_view():
     # Header Executivo com Saudação Humanizada e Status Operacional
     st.markdown(
         f"""
-        <div style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); border-radius: 16px; padding: 26px 30px; margin-bottom: 24px; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08);">
+        <div style="background: linear-gradient(135deg, #142822 0%, #235347 100%); border-radius: 16px; padding: 24px 28px; margin-bottom: 20px; color: #FFFFFF; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 20px -5px rgba(20, 40, 34, 0.16);">
             <div>
-                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #14B8A6; margin-bottom: 6px;">
-                    Painel Executivo • PetFlow Enterprise
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #A8C3B4; margin-bottom: 6px;">
+                    Painel Executivo • PetFlow
                 </div>
                 <div style="font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">
-                    Olá, {primeiro_nome}! 👋
+                    Olá, {primeiro_nome}!
                 </div>
-                <div style="font-size: 13px; color: #94A3B8; margin-top: 4px;">
+                <div style="font-size: 13px; color: #D5E2DB; margin-top: 4px;">
                     {data_formatada} • Panorama operacional e financeiro da unidade em tempo real.
                 </div>
             </div>
-            <div style="text-align: right; background: rgba(255, 255, 255, 0.06); padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                <div style="font-size: 11px; color: #CBD5E1; text-transform: uppercase; letter-spacing: 0.5px;">Status da Unidade</div>
-                <div style="font-size: 13px; font-weight: 700; color: #34D399; margin-top: 2px;">🟢 Operação Normal</div>
+            <div style="text-align: right; background: rgba(255, 255, 255, 0.08); padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(168, 195, 180, 0.25);">
+                <div style="font-size: 11px; color: #D5E2DB; text-transform: uppercase; letter-spacing: 0.5px;">Status da Unidade</div>
+                <div style="font-size: 13px; font-weight: 700; color: #E2B06F; margin-top: 2px;">● Operação Normal</div>
             </div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
+
+    render_onboarding_banner()
 
     # 1. Carregamento Seguro dos Indicadores
     try:
