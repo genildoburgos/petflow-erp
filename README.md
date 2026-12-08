@@ -12,9 +12,13 @@
 
 ![Demonstração PetFlow ERP](docs/media/petflow_demo.gif)
 
-| Portal de Acesso (Google OIDC) | Esteira Kanban — Banho & Tosa |
+| Portal de Acesso (Google OIDC) | Painel Executivo & Onboarding |
 | :---: | :---: |
-| ![Tela de Login](docs/media/01_login.png) | ![Kanban de Atendimento](docs/media/02_kanban.png) |
+| ![Tela de Login](docs/media/01_login.png) | ![Painel Executivo](docs/media/02_painel_executivo.png) |
+
+| Esteira Kanban — Banho & Tosa | Gestão Financeira & Fluxo de Caixa |
+| :---: | :---: |
+| ![Kanban de Atendimento](docs/media/03_kanban_atendimento.png) | ![Financeiro e Caixa](docs/media/04_financeiro.png) |
 
 > 🎬 Vídeo em HD (MP4) pronto para compartilhamento disponível em [`docs/media/petflow_demo.mp4`](docs/media/petflow_demo.mp4).
 
