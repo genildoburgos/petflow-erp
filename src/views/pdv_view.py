@@ -93,7 +93,7 @@ def render_pdv_view():
                     with st.container(border=True):
                         st.markdown(f"**{e['servico_nome']}** `{e['numero_os']}`")
                         st.caption(f"Pet: {e['animal_nome']} • {_fmt_brl(float(e['valor_servico']))}")
-                        ja_no_carrinho = (
+                        ja_no_carrinho = bool(
                             st.session_state.pdv_servico_vinculado
                             and st.session_state.pdv_servico_vinculado["tipo"] == "ESTETICA"
                             and st.session_state.pdv_servico_vinculado["id"] == e["id"]
@@ -124,7 +124,7 @@ def render_pdv_view():
                             f"Pet: {c['animal_nome']} • Dr(a). {c['veterinario_nome']} • "
                             f"{_fmt_brl(float(c['valor_consulta']))}"
                         )
-                        ja_no_carrinho = (
+                        ja_no_carrinho = bool(
                             st.session_state.pdv_servico_vinculado
                             and st.session_state.pdv_servico_vinculado["tipo"] == "CLINICA"
                             and st.session_state.pdv_servico_vinculado["id"] == c["id"]
