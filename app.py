@@ -21,13 +21,17 @@ from src.views.cadastros_view import render_cadastros_view
 
 def main():
     # -------------------------------------------------------------------------
-    # GATE DE AUTENTICAÇÃO OBRIGATÓRIO
-    # Se o operador não estiver logado, exibe exclusivamente o Portal de Acesso
+    # GATE DE AUTENTICAÇÃO OBRIGATÓRIO (Google OIDC + Allowlist Colaboradores)
     # -------------------------------------------------------------------------
-    if not st.session_state.get("authenticated", False):
+    colaborador, auth_error = AuthManager.authenticate_google_user()
+    if not colaborador:
+        if auth_error:
+            st.session_state["auth_error"] = auth_error
         login_nav = st.navigation([st.Page(render_login_view, title="Acesso ao Sistema", icon="🔒")])
         login_nav.run()
         return
+
+    st.session_state.pop("auth_error", None)
 
     # Injeta Design System Boutique SaaS
     apply_enterprise_theme()
